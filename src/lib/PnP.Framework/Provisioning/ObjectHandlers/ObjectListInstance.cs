@@ -97,12 +97,24 @@ namespace PnP.Framework.Provisioning.ObjectHandlers
                                 parser.AddToken(new ListIdToken(web, createdList.Title, createdList.Id));
                                 listParser.AddToken(new ListIdToken(web, createdList.Title, createdList.Id));
 
+                                // Queue the lookup for every supported UI language and execute once, rather
+                                // than round-tripping per language. On a site with many supported languages
+                                // this is the difference between one request and one request per language,
+                                // for every list the template creates.
+                                var titleResources = new List<ClientResult<string>>();
                                 foreach (var supportedlanguageId in web.SupportedUILanguageIds)
                                 {
                                     var ci = new System.Globalization.CultureInfo(supportedlanguageId);
-                                    var titleResource = createdList.TitleResource.GetValueForUICulture(ci.Name);
-                                    createdList.Context.ExecuteQueryRetry();
+                                    titleResources.Add(createdList.TitleResource.GetValueForUICulture(ci.Name));
+                                }
 
+                                if (titleResources.Count > 0)
+                                {
+                                    createdList.Context.ExecuteQueryRetry();
+                                }
+
+                                foreach (var titleResource in titleResources)
+                                {
                                     if (titleResource != null && titleResource.Value != null)
                                     {
                                         listParser.AddToken(new ListIdToken(web, titleResource.Value, createdList.Id));
