@@ -259,7 +259,12 @@
 		<PackageReference Include="AngleSharp.Css" Version="0.17.0" />
 		<PackageReference Include="Microsoft.SharePointOnline.CSOM" Version="16.1.*" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
-		<PackageReference Include="PnP.Core" Version="1.17.*-*" Condition="'$(PnPCoreSdkPath)' == ''" />
+		<!-- Pinned, where upstream floats "1.17.*-*". A prerelease wildcard means an old tag cannot be
+		     rebuilt: it resolves to whatever nightly is newest today, and today's 1.17.x nightly wants
+		     AngleSharp >= 1.5.2 while this tag pins 0.17.0, so the build fails outright. 1.17.0 is the
+		     version the released PnP.Framework 1.20.0 nuspec actually records, so pinning it reproduces
+		     what shipped rather than guessing. -->
+		<PackageReference Include="PnP.Core" Version="1.17.0" Condition="'$(PnPCoreSdkPath)' == ''" />
 		<PackageReference Include="Portable.Xaml" Version="0.26.0" />
 	</ItemGroup>
 
