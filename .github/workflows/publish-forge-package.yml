@@ -1,0 +1,52 @@
+# Publishes this fork's PnP.Framework to GitHub Packages for Crucible to consume.
+#
+# The upstream nightly workflow pushes a pre-built zip to nuget.org, which is not what a fork wants:
+# this builds from source and pushes to the fork owner's GitHub Packages feed instead.
+#
+# RepositoryUrl is overridden on purpose. GitHub Packages links a package to the repository named in
+# the nuspec, and the csproj hardcodes pnp/pnpframework - which this account cannot publish to, so
+# leaving it alone fails with a 403 rather than publishing somewhere wrong.
+name: Publish forge package
+
+on:
+  push:
+    branches: [forge]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # 1.20.1-forge.N: this branch is upstream's 1.20.0 release plus the patches, so the version says
+      # so - it sorts above 1.20.0 and below a real 1.20.1. The run number auto-increments because
+      # GitHub Packages refuses to overwrite an existing version, which would make every re-run after
+      # the first one fail. Consumers pin the exact version they want.
+      - name: Pack
+        run: |
+          dotnet pack src/lib/PnP.Framework/PnP.Framework.csproj \
+            -c Release \
+            -p:Version=1.20.1-forge.${{ github.run_number }} \
+            -p:RepositoryUrl=https://github.com/${{ github.repository }} \
+            -p:IncludeSymbols=false \
+            -o ./artifacts
+
+      - name: Push to GitHub Packages
+        run: |
+          dotnet nuget push ./artifacts/*.nupkg \
+            --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json \
+            --api-key ${{ secrets.GITHUB_TOKEN }} \
+            --skip-duplicate
+
+      - name: Report the published version
+        run: echo "Published PnP.Framework 1.20.1-forge.${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
