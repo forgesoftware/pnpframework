@@ -12,6 +12,14 @@ on:
   push:
     branches: [forge]
   workflow_dispatch:
+    inputs:
+      versionPrefix:
+        description: >-
+          Version prefix to publish under. Defaults to the patched line. Use a DIFFERENT prefix for a
+          control build with the patches reverted - two packages that differ only in whether they carry
+          the patches, sharing a prefix, is exactly how the wrong one gets resolved by accident.
+        required: false
+        default: '1.20.1-forge'
 
 permissions:
   contents: read
@@ -36,7 +44,7 @@ jobs:
         run: |
           dotnet pack src/lib/PnP.Framework/PnP.Framework.csproj \
             -c Release \
-            -p:Version=1.20.1-forge.${{ github.run_number }} \
+            -p:Version=${{ inputs.versionPrefix || '1.20.1-forge' }}.${{ github.run_number }} \
             -p:RepositoryUrl=https://github.com/${{ github.repository }} \
             -p:IncludeSymbols=false \
             -o ./artifacts
@@ -49,4 +57,4 @@ jobs:
             --skip-duplicate
 
       - name: Report the published version
-        run: echo "Published PnP.Framework 1.20.1-forge.${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+        run: echo "Published PnP.Framework ${{ inputs.versionPrefix || '1.20.1-forge' }}.${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
