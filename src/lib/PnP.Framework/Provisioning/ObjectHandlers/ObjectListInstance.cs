@@ -674,10 +674,7 @@ namespace PnP.Framework.Provisioning.ObjectHandlers
             // Check for the presence of the references content types and throw an exception if not present or in template
             if (!templateList.ContentTypesEnabled) return;
 
-            // Include, because the bare LoadQuery asks for every property of every content type on the
-            // site and this method reads exactly one of them. Measured against a site with a content
-            // type hub: 500ms per call unqualified, and this runs once per list in the template.
-            var existingCts = web.Context.LoadQuery(web.AvailableContentTypes.Include(ct => ct.StringId));
+            var existingCts = web.Context.LoadQuery(web.AvailableContentTypes);
             web.Context.ExecuteQueryRetry();
             foreach (var ct in templateList.ContentTypeBindings)
             {

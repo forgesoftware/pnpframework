@@ -18,7 +18,6 @@ below and nothing else.
 | commit | what | why |
 |---|---|---|
 | `perf: batch the per-language list title lookups` | `ObjectListInstance.ProvisionObjects` ran one `ExecuteQueryRetry` per supported UI language, per created list. Now queues them all and executes once. | SharePoint Online reports every installed language pack, so a freshly created site has 51. Applying a three-library template cost 366 CSOM round trips; 150 were this loop. Measured 366 → 216, with a single-language control unchanged at 216. |
-| `perf: ask for one property, not all of them` | `CheckContentTypes` called `LoadQuery(web.AvailableContentTypes)` with no `Include`, so CSOM returned every property of every content type on the site. It reads exactly one, `StringId`. Now included. | Measured on a site with a content type hub: **500ms per call → 88ms**, and it runs once per list. 4.0s → 0.7s, and the apply downloads 5.5MB less (20.8MB → 15.3MB). Round-trip count is unchanged — this is payload, not batching. |
 | `build: pin PnP.Core` / `pin CSOM` | `PnP.Core` floated `1.17.*-*` and CSOM floated `16.1.*`. Both pinned to the versions the released 1.20.0 nuspec records. | Reproducibility — see below. |
 
 ## Why the dependency pins exist
